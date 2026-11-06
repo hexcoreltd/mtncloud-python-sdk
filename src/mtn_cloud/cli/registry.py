@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from mtn_cloud import MtnCloudClient
 from mtn_cloud.cli import output
 from mtn_cloud.models.app import Application
-from mtn_cloud.models.backup import Backup
+from mtn_cloud.models.backup import Backup, BackupReference
 from mtn_cloud.models.storage_bucket import StorageBucket
 from mtn_cloud.models.volume import StorageVolume
 from mtn_cloud.modern_exceptions import MtnCloudError
@@ -110,7 +110,7 @@ def _serialize_storage_bucket(bucket: StorageBucket) -> dict[str, Any]:
 
 
 def _serialize_backup(backup: Backup) -> dict[str, Any]:
-    return backup.model_dump(
+    result = backup.model_dump(
         mode="json",
         exclude_unset=True,
         include={
@@ -130,6 +130,9 @@ def _serialize_backup(backup: Backup) -> dict[str, Any]:
             "last_updated",
         },
     )
+    if isinstance(backup.backup_type, BackupReference):
+        result["backup_type"] = backup.backup_type.code
+    return result
 
 
 def _serialize_application(application: Application) -> dict[str, Any]:

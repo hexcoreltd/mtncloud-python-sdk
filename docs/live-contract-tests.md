@@ -199,7 +199,7 @@ projection, error-message sanitization and exit codes have mocked regression
 coverage. Debug tracebacks remain sensitive because they include original
 exception causes.
 
-## Backup configurations, jobs and results (pending live verification)
+## Backup capabilities and discovery (partially verified)
 
 ```bash
 MTN_CLOUD_RUN_LIVE_TESTS=1 uv run pytest \
@@ -212,11 +212,33 @@ Empty collections or insufficient pagination data skip the corresponding
 checks. They never trigger execution, deletion or restore; those lifecycle
 contracts remain pending. See the [backup guide](backup-recovery.md).
 
+Live on 2026-11-06: catalog detail/code filtering/pagination, collection
+envelopes and CLI inventory/job reads pass. The catalog has 42 active types;
+`openstackSnapshot` (27) is offered for instance 4638/container 110776 by the
+separate non-persisting validation endpoint. Configuration/job/result/restore
+collections are empty; item and lifecycle verification remain pending.
+
+Opt into that validation POST separately:
+
+```bash
+MTN_CLOUD_RUN_LIVE_TESTS=1 MTN_CLOUD_RUN_BACKUP_PREFLIGHT=1 \
+MTN_CLOUD_TEST_INSTANCE_ID=100 MTN_CLOUD_TEST_CONTAINER_ID=200 \
+MTN_CLOUD_TEST_BACKUP_TYPE_CODE=openstackSnapshot \
+  uv run pytest tests/integration/test_live_backup_preflight.py -q -x --tb=short
+```
+
+Use your tenant's IDs. The combined discovery/preflight suites passed 10
+checks and skipped 8; unique-name reads confirm validation does not persist
+a configuration or job. No execution, deletion or restore runs. Guest recovery
+testing needs a disposable VM and access through a floating IP, bastion/VPN
+or manual web-console checkpoint because private IPs are unreachable here.
+
 The backup suite also includes CLI configuration inventory, job listing and
 execution-history checks. These use the same live guard and perform only GET
 requests. No backup execution, deletion or restore command is invoked. CLI
-live verification remains deferred; unavailable tenant data skips the affected
-checks without claiming item or lifecycle coverage.
+configuration inventory and job reads pass against empty collections;
+execution-history output still needs existing backup data. Unavailable data
+skips affected checks without claiming item or lifecycle coverage.
 
 ## Applications (pending live verification)
 

@@ -7,6 +7,56 @@ import pytest
 from mtn_cloud import MtnCloudClient
 
 
+@pytest.mark.parametrize("kind", ["configurations", "jobs", "results", "restores", "types"])
+def test_live_backup_collection_envelopes(storage_client: MtnCloudClient, kind: str) -> None:
+    # Empty tenant collections still establish the collection contract; item
+    # and lifecycle checks below skip separately when data is unavailable.
+    path, key, read_page = {
+        "configurations": ("/backups", "backups", storage_client.backups.list_page),
+        "jobs": ("/backups/jobs", "jobs", storage_client.backups.list_jobs_page),
+        "results": ("/backups/results", "results", storage_client.backups.list_results_page),
+        "restores": ("/backups/restores", "restores", storage_client.backups.list_restores_page),
+        "types": ("/backups/types", "backupTypes", storage_client.backups.list_types_page),
+    }[kind]
+    body = storage_client._core.request("GET", path, params={"max": 5})
+    assert isinstance(body, dict) and isinstance(body.get(key), list)
+    page = read_page(limit=5)
+    assert all(item.id > 0 for item in page.items)
+
+
+def test_live_backup_type_detail_and_filter(storage_client: MtnCloudClient) -> None:
+    types = storage_client.backups.list_types(limit=1)
+    if not types:
+        pytest.skip("No backup types available")
+    selected = types[0]
+    detail = storage_client.backups.get_type(selected.id)
+    assert (detail.id, detail.code) == (selected.id, selected.code)
+    filtered = storage_client.backups.list_all_types(code=selected.code)
+    assert filtered and all(item.code == selected.code for item in filtered)
+
+
+def test_live_backup_type_pagination(storage_client: MtnCloudClient) -> None:
+    first = storage_client.backups.list_types_page(limit=1)
+    if not first.items or first.total is None or first.total < 2:
+        pytest.skip("Two backup types are needed for pagination verification")
+    second = storage_client.backups.list_types_page(limit=1, offset=1)
+    assert second.offset == 1 and second.items
+    assert first.items[0].id != second.items[0].id
+
+
+@pytest.mark.parametrize("kind", ["result", "restore"])
+def test_live_global_backup_history_detail(storage_client: MtnCloudClient, kind: str) -> None:
+    if kind == "result":
+        items = storage_client.backups.list_results(limit=1)
+        read_detail = storage_client.backups.get_result
+    else:
+        items = storage_client.backups.list_restores(limit=1)
+        read_detail = storage_client.backups.get_restore
+    if not items:
+        pytest.skip(f"No {kind} history available; detail contract was not exercised")
+    assert read_detail(items[0].id).id == items[0].id
+
+
 def test_live_backup_collection_and_detail(storage_client: MtnCloudClient) -> None:
     page = storage_client.backups.list_page(limit=5)
     if not page.items:

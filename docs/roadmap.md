@@ -135,7 +135,8 @@ They should not be hidden behind one ambiguous client abstraction.
 - Security groups and firewall rules
 - Network compatibility validation against zone, group, and resource pool
 - Router and external-network discovery plus lifecycle waiters
-- Snapshot and backup discovery and lifecycle operations
+- Snapshot submissions and backup capability/configuration/history adapters
+  (successful recovery validation remains pending)
 - Storage volume and volume-type discovery
 - Read-only virtual-image discovery and metadata (MTN live verification pending)
 - S3-compatible storage bucket configuration CRUD
@@ -316,12 +317,26 @@ Progress: **read-only discovery and selection implemented; lifecycle pending**
   failures on later pages. A read-only block-storage live suite is prepared;
   verification is deferred until service recovery.
 - Backup result/job page and all-page methods reuse the common collection
-  adapter, with parent-result validation and local pagination checks.
-- Execution submissions and configuration deletion reject explicit failed
-  responses. Accepted submissions are not interpreted as completed backups.
-- Mocked backup regressions pass and read-only configuration/result/job live
-  checks are prepared. Offset support and lifecycle behavior remain pending
-  live verification; see [backup guide](backup-recovery.md).
+  adapter. Result history now uses the verified global `/backups/results`
+  endpoint with `backupId` filtering; nested parent references are normalized
+  and conflicting/missing identities fail explicit scoped detail checks.
+- Typed backup type catalog list/page/all-page/detail, non-persisting instance
+  validation, configuration creation with mandatory validation and explicit
+  restore-to-existing submission are implemented with regression coverage.
+  Restore history/detail and result detail support operation inspection;
+  success acknowledgements are required and writes are never retried.
+- Live (2026-11-06): 42 active catalog types include `openstackSnapshot` (27).
+  Instance 4638/container 110776 validation succeeds and offers that type,
+  independently of the disabled instance-snapshot action. Selected account
+  defaults and a projected validation fixture are recorded. Combined discovery
+  and preflight suites pass 10 checks and skip 8 item/pagination checks because
+  configuration/job/result/restore collections are empty. No configurations
+  were persisted and no executions/restores were submitted.
+- Successful backup creation/execution/recovery remains unverified. The
+  development host cannot reach private VM addresses; restored-data verification
+  on a disposable VM needs a floating IP, bastion/VPN or manual web-console
+  checkpoint. Restore-to-new, lifecycle waiters, schedules and retention
+  management remain pending; see [backup guide](backup-recovery.md).
 - Modern virtual-image list/page/all-page/get/exact-name lookup is implemented,
   using the existing endpoint and upstream image-origin filters. Models accept
   named metadata tags alongside legacy strings and retain unknown visibility
@@ -365,7 +380,8 @@ Still to implement and verify:
 - Successful snapshot lifecycle validation, verified completion policies and tested restore workflows
 - Live verification of image discovery, metadata and origin-filter semantics
 - Image import/upload, deletion and provisioning compatibility
-- Backup jobs, schedules, retention, and restore
+- Live backup configuration/execution/restore validation and guest-data recovery proof
+- Backup job/schedule/retention mutations and restore-to-new configuration
 - Cross-zone or off-site recovery capabilities where supported
 - Recovery waiters and operation cleanup
 - Backup verification helpers and recovery evidence export

@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "errors": {},
+  "backup": {
+    "instanceId": 100,
+    "name": "sdk-test",
+    "locationType": "instance",
+    "containerId": 200,
+    "jobAction": "new",
+    "backupType": "openstackSnapshot"
+  },
+  "instance": {
+    "id": 100,
+    "name": "fixture-instance"
+  },
+  "containers": [
+    {
+      "id": 200,
+      "name": "fixture-container"
+    }
+  ],
+  "backupTypes": [
+    {
+      "code": "openstackSnapshot",
+      "name": "OpenStack Snapshot"
+    }
+  ],
+  "backupSettings": {
+    "retentionCount": 0,
+    "defaultBackupSchedule": null,
+    "defaultSyntheticFullBackupsEnabled": false,
+    "defaultSyntheticFullBackupSchedule": null
+  },
+  "veeamSupported": false,
+  "commvaultSupported": false
+}

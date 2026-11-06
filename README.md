@@ -161,7 +161,7 @@ The current modern service surface is:
 | `cloud.networks` | List, create, update, and delete networks; list subnets |
 | `cloud.routers` | Discover external gateways and manage MTN routers |
 | `cloud.security_groups` | Manage security groups and firewall rules |
-| `cloud.backups` | Inspect backup configurations, jobs, and results |
+| `cloud.backups` | Discover capabilities, validate/create instance backup configurations, inspect history and submit explicit restores |
 | `cloud.snapshots` | Retrieve/delete snapshots by global ID (MTN live verification pending) |
 | `cloud.processes` | Inspect operation history/detail and poll for caller-selected statuses (MTN live verification pending) |
 | `cloud.volumes` | Discover block-storage volumes, attachments, and volume types |
@@ -519,11 +519,19 @@ Volume mutation operations and live verification remain pending.
 Use `cloud.backups.list_results_page(backup_id)` and `list_jobs_page()` for
 typed pagination metadata, or `list_all_results(backup_id)` and
 `list_all_jobs()` to traverse the collections. Existing `list_results()` and
-`list_jobs()` return one page. Execution methods submit work and reject
-explicit failed responses; acceptance does not prove completion or recovery.
+`list_jobs()` return one page. Result history uses `/backups/results?backupId=...`;
+`get_result` supports explicitly scoped detail lookup. `list_types_page`,
+`list_all_types` and `get_type` expose catalog capabilities; `validate_create`
+performs a documented non-persisting POST for instance-specific choices.
+Typed configuration creation validates before writing. Explicit
+`restore_existing` binds result, backup and original instance IDs before
+submission, with `get_restore` and restore-history pages for inspection.
+Execution, creation, deletion and restore require explicit boolean
+acknowledgement; acceptance does not prove completion or recovery.
 See the [backup guide](docs/backup-recovery.md) for examples and verification
-limits. Live execution, restore workflows and retention management remain
-pending.
+limits. MTN catalog discovery and instance validation pass live; successful
+configuration creation, execution, guest-data recovery and retention management
+remain pending.
 
 ## Object-storage configuration
 

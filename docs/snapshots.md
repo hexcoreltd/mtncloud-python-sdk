@@ -108,6 +108,11 @@ route instead. No snapshot-capable candidate was found in this tenant.
 This does not establish whether separate backup or volume snapshot workflows
 are supported.
 
+Subsequent backup discovery on 2026-11-06 found `openstackSnapshot` in the
+backup catalog, and non-persisting validation offers it for the Ubuntu VM.
+That separate workflow now has typed adapters and live preflight evidence;
+successful backup/restore remains unverified. See [backup recovery](backup-recovery.md).
+
 The SDK discovery example now succeeds from the development host. A separate
 unauthenticated `/ping` comparison returned 403 with Requests' default
 User-Agent but 200 with the SDK's User-Agent; changing only `Accept` still

@@ -11,7 +11,18 @@ from mtn_cloud.models.archive import (
     ArchiveDirectoryUploadResult,
     ArchiveFile,
 )
-from mtn_cloud.models.backup import Backup, BackupJob, BackupResult
+from mtn_cloud.models.backup import (
+    Backup,
+    BackupDefaults,
+    BackupInstanceCreate,
+    BackupJob,
+    BackupReference,
+    BackupRestore,
+    BackupResult,
+    BackupType,
+    BackupTypeChoice,
+    BackupValidation,
+)
 from mtn_cloud.models.base import BaseModel, PaginatedResponse, Resource
 from mtn_cloud.models.cloud import Cloud, CloudType
 from mtn_cloud.models.group import Group
@@ -149,6 +160,13 @@ __all__ = [
     "Backup",
     "BackupJob",
     "BackupResult",
+    "BackupInstanceCreate",
+    "BackupDefaults",
+    "BackupReference",
+    "BackupRestore",
+    "BackupType",
+    "BackupTypeChoice",
+    "BackupValidation",
     # Virtual Image
     "VirtualImage",
     "VirtualImageTag",

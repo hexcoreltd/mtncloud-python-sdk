@@ -10,6 +10,13 @@ would normally require a major release in a mature stable SDK.
 
 ### Added
 
+- Typed backup catalog discovery and instance-specific non-persisting validation,
+  configuration creation with mandatory validation, result detail and restore
+  history, plus explicit restore-to-existing submission with source/target binding.
+  Added a projected MTN fixture, a safe example and guarded live checks.
+  Live discovery/preflight passes for `openstackSnapshot`; creation, execution
+  and recovered-data integrity remain unverified.
+
 - Read-only `instance_types.get_layout` with typed provision-type snapshot
   flags, strict boolean parsing, identity checks and required parent binding.
   Added a safe discovery example and guarded GET-only capability check.
@@ -191,6 +198,13 @@ would normally require a major release in a mature stable SDK.
 - Standardized repository formatting and lint compliance for CI quality gates.
 
 ### Fixed
+
+- Modern backup result history now uses `/backups/results` with `backupId`
+  filtering, replacing the undocumented nested-path assumption. Nested parent
+  references are normalized and conflicting identities fail. Backup types
+  accept upstream object references, with CLI output retaining scalar codes.
+  Modern backup mutations now reject missing or non-boolean success acknowledgements.
+  Legacy resource managers retain their existing API.
 
 - CLI help-scope tests normalize ANSI styling before checking option names,
   fixing the CI failures with colored help output. Volume and application help

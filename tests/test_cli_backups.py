@@ -69,7 +69,7 @@ def test_backup_describe_by_id_or_exact_name(
     "command,key,path,resource",
     [
         (["backups", "jobs"], "jobs", "/backups/jobs", "backup-jobs"),
-        (["backups", "results", "42"], "results", "/backups/42/results", "backup-results"),
+        (["backups", "results", "42"], "results", "/backups/results", "backup-results"),
     ],
 )
 def test_job_and_result_commands_follow_all_pages(
@@ -88,8 +88,36 @@ def test_job_and_result_commands_follow_all_pages(
     if key == "results":
         assert document["backup_id"] == 42
         assert "backup_id" not in document["items"][0]
+        assert all(
+            call.kwargs["params"]["backupId"] == 42 for call in transport.request.call_args_list
+        )
     assert all(call.args == ("GET", path) for call in transport.request.call_args_list)
     assert transport.request.call_args.kwargs["params"]["offset"] == 1
+
+
+def test_upstream_nested_backup_type_is_projected_to_code(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    transport = Mock()
+    transport.request.return_value = response(
+        {
+            "backup": {
+                "id": 42,
+                "name": "nightly",
+                "backupType": {
+                    "id": 27,
+                    "code": "openstackSnapshot",
+                    "name": "OpenStack Snapshot",
+                    "privateConfig": "unit-secret",
+                },
+            }
+        }
+    )
+    assert run(transport, ["backups", "describe", "42"]) == 0
+    output = capsys.readouterr().out
+    document = json.loads(output)
+    assert document["item"]["backup_type"] == "openstackSnapshot"
+    assert "unit-secret" not in output
 
 
 @pytest.mark.parametrize("command", ["list", "describe", "jobs", "results", "inventory"])

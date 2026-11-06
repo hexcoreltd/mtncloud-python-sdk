@@ -54,7 +54,10 @@ def test_typed_pages_preserve_metadata(client: MtnCloudClient, transport: Mock, 
     assert (page.offset, page.limit, page.total) == (5, 2, 10)
     assert page.items[0].id == 1
     assert page.has_more
-    assert transport.request.call_args.kwargs["params"] == {"max": 2, "offset": 5}
+    expected = {"max": 2, "offset": 5}
+    if kind == "results":
+        expected["backupId"] = 7
+    assert transport.request.call_args.kwargs["params"] == expected
 
 
 def test_missing_metadata_falls_back_to_requested_offset_and_limit(
@@ -87,8 +90,11 @@ def test_all_page_helpers_traverse_collections(
     )
     assert [item.id for item in items] == [1, 2, 3]
     calls = transport.request.call_args_list
-    assert calls[1].kwargs["params"] == {"max": 2, "offset": 2}
-    expected_path = "/backups/7/results" if kind == "results" else "/backups/jobs"
+    expected = {"max": 2, "offset": 2}
+    if kind == "results":
+        expected["backupId"] = 7
+    assert calls[1].kwargs["params"] == expected
+    expected_path = "/backups/results" if kind == "results" else "/backups/jobs"
     assert all(call.args == ("GET", expected_path) for call in calls)
 
 
@@ -108,7 +114,7 @@ def test_all_page_helpers_propagate_later_failures_without_partial_history(
     assert raised.value.request_id == "req-backup"
 
 
-def test_single_result_list_preserves_existing_default_request(
+def test_result_list_uses_global_endpoint_with_parent_filter(
     client: MtnCloudClient, transport: Mock
 ) -> None:
     transport.request.return_value = HttpResponse(
@@ -116,7 +122,8 @@ def test_single_result_list_preserves_existing_default_request(
     )
     assert len(client.backups.list_results(7)) == 1
     transport.request.assert_called_once()
-    assert transport.request.call_args.kwargs["params"] is None
+    assert transport.request.call_args.args == ("GET", "/backups/results")
+    assert transport.request.call_args.kwargs["params"] == {"backupId": 7}
 
 
 def test_result_parent_mismatch_is_rejected(client: MtnCloudClient, transport: Mock) -> None:

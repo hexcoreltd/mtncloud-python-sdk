@@ -19,6 +19,8 @@ Available examples:
   for a layout; missing flags remain unknown. This does not prove per-instance support.
 - `process_history.py` — inspect existing process IDs or instance history, with
   optional polling for an explicit status, without printing process logs.
+- `backup_preflight.py` — GET-only backup type discovery by default; `--validate`
+  opts into non-persisting instance validation. No backup creation, execution or restore.
 - `create_instance.py` — safe provisioning resolution with dry-run as the
   default; pass `--apply` to create an instance.
 - `create_router.py` — explicit router creation with optional cleanup through
