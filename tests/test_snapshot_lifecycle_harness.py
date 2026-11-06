@@ -122,6 +122,7 @@ def configured_client(client: Mock, monkeypatch: pytest.MonkeyPatch) -> Mock:
     monkeypatch.setattr(lifecycle, "_selectors", lambda: {"layout": 327, "type_code": "example"})
     monkeypatch.setattr(lifecycle, "uuid4", lambda: SimpleNamespace(hex="uniquetest"))
     monkeypatch.setenv("MTN_CLOUD_TEST_RESTORE_PROCESS_TYPE", "verified-restore")
+    client.instance_types.get_by_code.return_value = SimpleNamespace(id=104)
     client.instance_types.get_layout.return_value = SimpleNamespace(
         provision_type=SimpleNamespace(has_snapshots=True)
     )

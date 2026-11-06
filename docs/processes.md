@@ -2,7 +2,9 @@
 
 `cloud.processes` exposes read-only operation records through the upstream
 Morpheus history API. It lets callers inspect process IDs returned by
-asynchronous snapshot submission. MTN live validation remains pending.
+asynchronous snapshot submission. GET-only history, scoped detail and
+instance-filter checks pass live on MTN (2026-11-06); operation transitions
+and snapshot recovery completion remain unverified.
 
 ## Inspect existing operations
 
@@ -108,8 +110,14 @@ Implementation follows HPE's pinned OpenAPI
 [history collection](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/paths/api%40processes.yaml),
 [process detail](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/paths/api%40processes%40id.yaml)
 and [process schema](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/components/schemas/process.yaml).
-Status semantics, filtering, pagination and tenant permissions still need MTN
-verification. Passing mocked tests does not establish these live contracts.
+Live checks on 2026-11-06 verified history envelopes, instance filtering and
+scoped detail against instance 4638 and process 32482. The visible instance
+page contained five `complete` provisioning/workflow processes; none was a
+snapshot restore. The combined snapshot/process suite passed five checks
+and skipped three snapshot item checks because the instance had no snapshots.
+Other reference filters, paging controls, operation status transitions and
+recovery completion still need live verification. Existing completed records
+do not establish a general waiter or recovery policy.
 
 ```bash
 MTN_CLOUD_RUN_LIVE_TESTS=1 uv run pytest \

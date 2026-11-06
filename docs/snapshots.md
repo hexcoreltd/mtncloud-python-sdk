@@ -81,7 +81,7 @@ instance type. `create_snapshot` on an `MTN-U24.04LTS` instance returned HTTP
 400 with "Instance type does not support snapshots", raised as the SDK's
 `ValidationError`.
 
-The upstream library layout detail includes `provisionType.hasSnapshots` and
+MTN's instance-type detail includes layout `provisionType.hasSnapshots` and
 `provisionType.hasMemorySnapshots`. Inspect these through the modern SDK:
 
 ```python
@@ -91,18 +91,30 @@ with MtnCloudClient() as cloud:
     supported = flags.has_snapshots if flags else None
 ```
 
-Use IDs from your tenant. The optional `instance_type_id` requires an explicit
-matching parent reference. Missing flags remain `None`; a provider code, OS
+Use IDs from your tenant. The required `instance_type_id` selects
+`GET /instance-types/{id}`; the outer type ID and the layout's parent reference
+must both explicitly match. Missing flags remain `None`; a provider code, OS
 name or default layout does not establish capability. Explicit true flags
 describe the provision type, not tenant permissions or support for every
 instance type. The API may still reject a particular instance.
 
-This corrects the earlier claim that layouts have no capability metadata.
-MTN tenant access to `GET /library/layouts/{id}` and actual returned flags
-remain unverified. On 2026-11-06, both authenticated `/api/whoami` and
-unauthenticated `/ping` returned HTML HTTP 403 from the development host,
-while the operator reported that browser access worked. No resources were
-created during that attempt; this does not establish a credential failure.
+Live checks on 2026-11-06 correct the earlier claim that layouts have no
+capability metadata. All 47 visible instance types were inspected through
+their detail endpoints: all 48 layouts reported `hasSnapshots: false`.
+The collection response omitted those flags, so collection-only inspection
+cannot determine capability. Upstream `GET /library/layouts/{id}` returned
+404 for three known layouts; the SDK uses the working instance-type detail
+route instead. No snapshot-capable candidate was found in this tenant.
+This does not establish whether separate backup or volume snapshot workflows
+are supported.
+
+The SDK discovery example now succeeds from the development host. A separate
+unauthenticated `/ping` comparison returned 403 with Requests' default
+User-Agent but 200 with the SDK's User-Agent; changing only `Accept` still
+returned 403. The standalone monitor now identifies itself explicitly and
+also returns 200. The earlier 403 results are not a current authentication
+blocker, and their original cause was not established. No resources were
+created or changed during these checks.
 
 The [capability example](../examples/snapshot_capabilities.py) prints only
 selected flags. It performs one GET and does not create a trial instance.
@@ -148,8 +160,10 @@ MTN_CLOUD_RUN_LIVE_TESTS=1 MTN_CLOUD_TEST_INSTANCE_ID=100 \
 Use an existing instance ID. Optionally set `MTN_CLOUD_TEST_SNAPSHOT_NAME`
 for exact-name lookup. The guarded suite performs GET requests only. Missing
 configuration or empty collections skip relevant checks without claiming
-detail or lifecycle coverage. Set `MTN_CLOUD_TEST_LAYOUT_ID` to additionally
-exercise the GET-only layout capability check.
+detail or lifecycle coverage. Set `MTN_CLOUD_TEST_LAYOUT_ID` and
+`MTN_CLOUD_TEST_INSTANCE_TYPE_ID` to additionally exercise the GET-only layout
+capability check. The capability lookup and snapshot collection check pass
+live; snapshot detail checks currently skip because the selected VM has none.
 
 ## Guarded lifecycle verification
 

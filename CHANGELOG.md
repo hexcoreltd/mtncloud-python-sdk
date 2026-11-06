@@ -11,18 +11,24 @@ would normally require a major release in a mature stable SDK.
 ### Added
 
 - Read-only `instance_types.get_layout` with typed provision-type snapshot
-  flags, strict boolean parsing, identity checks and optional parent binding.
+  flags, strict boolean parsing, identity checks and required parent binding.
   Added a safe discovery example and guarded GET-only capability check.
   The snapshot lifecycle harness now requires fresh, scoped restore-process
   completion before snapshot deletion, with local failure/cleanup regressions.
-  MTN capability discovery and the full lifecycle remain unverified: requests
-  from the development host returned HTML HTTP 403 on 2026-11-06.
+  Live on 2026-11-06: MTN exposes flags through instance-type detail, while the
+  upstream library layout route returns 404. All 48 layouts across 47 visible
+  types report no snapshot support; a successful lifecycle remains unverified.
+
+- The standalone availability monitor now sends an explicit User-Agent.
+  Live comparison returned 403 with Requests' default identifier and 200 with
+  the monitor identifier; SDK authentication and inventory also pass on retry.
 
 - Read-only `cloud.processes` history/detail discovery, typed process/event
   models, identity and parent checks, and caller-configured status polling.
   History retains provider page metadata without undocumented paging controls;
   status matching does not infer snapshot readiness. Added a safe example and
-  guarded GET-only live checks. MTN validation remains pending.
+  guarded GET-only live checks. MTN history, scoped detail and instance-filter
+  reads pass live on 2026-11-06; status transitions and recovery remain unverified.
 
 - Typed asynchronous `SnapshotSubmission`, global snapshot detail/deletion
   service, instance-scoped ID/name lookup, upstream metadata fields and guarded

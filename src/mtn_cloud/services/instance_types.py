@@ -5,7 +5,12 @@ from typing import Any
 from pydantic import ValidationError as ModelValidationError
 
 from mtn_cloud.models.instance_type import InstanceType, InstanceTypeLayout
-from mtn_cloud.modern_exceptions import AmbiguousLookupError, MtnCloudError, NotFoundError
+from mtn_cloud.modern_exceptions import (
+    AmbiguousLookupError,
+    LookupNotFoundError,
+    MtnCloudError,
+    NotFoundError,
+)
 from mtn_cloud.services.base import Page, Service
 
 
@@ -56,39 +61,47 @@ class InstanceTypesService(Service[InstanceType]):
     def get_by_name(self, name: str) -> InstanceType:
         return self._get_by_name("Instance type", name)
 
-    def get_layout(
-        self, layout_id: int, *, instance_type_id: int | None = None
-    ) -> InstanceTypeLayout:
-        """Read library layout details, including provision-type capability flags.
+    def get_layout(self, layout_id: int, *, instance_type_id: int) -> InstanceTypeLayout:
+        """Read one layout from its instance type's verified detail endpoint.
 
-        An optional instance-type ID requires the response to explicitly name
-        that parent. MTN tenant access to this endpoint remains unverified.
+        MTN returns provision-type capabilities here; the upstream library
+        layout-detail endpoint returned 404 during live checks. Both the outer
+        instance type and the layout's parent reference must explicitly match.
         """
         for name, value in (("layout_id", layout_id), ("instance_type_id", instance_type_id)):
-            if value is not None and (type(value) is not int or value <= 0):
+            if type(value) is not int or value <= 0:
                 raise ValueError(f"{name} must be a positive integer")
-        if layout_id is None:
-            raise ValueError("layout_id must be a positive integer")
-        path = f"/library/layouts/{layout_id}"
+        path = f"/instance-types/{instance_type_id}"
         body = self._core.request("GET", path)
         if (
             not isinstance(body, dict)
             or body.get("success") is False
-            or not isinstance(body.get("instanceTypeLayout"), dict)
+            or not isinstance(body.get("instanceType"), dict)
         ):
             raise MtnCloudError("Invalid layout detail response", method="GET", path=path)
-        raw = body["instanceTypeLayout"]
-        if type(raw.get("id")) is not int or raw["id"] != layout_id:
+        parent = body["instanceType"]
+        if type(parent.get("id")) is not int or parent["id"] != instance_type_id:
             raise MtnCloudError(
-                "Layout detail returned a different or invalid ID", method="GET", path=path
+                "Instance type detail returned a different or invalid ID", method="GET", path=path
             )
+        layouts = parent.get("instanceTypeLayouts")
+        if not isinstance(layouts, list) or any(
+            not isinstance(item, dict) or type(item.get("id")) is not int or item["id"] <= 0
+            for item in layouts
+        ):
+            raise MtnCloudError("Invalid layout collection data", method="GET", path=path)
+        matches = [item for item in layouts if item["id"] == layout_id]
+        if not matches:
+            raise LookupNotFoundError(
+                "Layout not found in the requested instance type", method="GET", path=path
+            )
+        if len(matches) > 1:
+            raise AmbiguousLookupError("Layout ID is ambiguous in the requested instance type")
         try:
-            layout = InstanceTypeLayout.model_validate(raw)
+            layout = InstanceTypeLayout.model_validate(matches[0])
         except ModelValidationError as exc:
             raise MtnCloudError("Invalid layout detail data", method="GET", path=path) from exc
-        if instance_type_id is not None and (
-            layout.instance_type is None or layout.instance_type.id != instance_type_id
-        ):
+        if layout.instance_type is None or layout.instance_type.id != instance_type_id:
             raise MtnCloudError(
                 "Layout does not explicitly reference the requested instance type",
                 method="GET",

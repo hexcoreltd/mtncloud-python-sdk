@@ -336,20 +336,25 @@ Progress: **read-only discovery and selection implemented; lifecycle pending**
   explicit acknowledgements and compatible metadata models have mocked
   regression coverage. Live (2026-11-05): instance snapshot listing passes,
   and the creation endpoint answers, but MTN refuses snapshots for the
-  `MTN-U24.04LTS` instance type. Upstream library layout detail exposes
-  provision-type snapshot flags, now available through `instance_types.get_layout`
-  with unknown values preserved and optional explicit parent validation.
-  Mocked regressions, a read-only example and guarded capability check are complete.
+  `MTN-U24.04LTS` instance type. Live capability discovery (2026-11-06) now
+  reads provision-type snapshot flags through `instance_types.get_layout`
+  using the working instance-type detail endpoint and required parent validation;
+  the upstream library layout route returned 404. All 48 layouts across the
+  47 visible instance types report `hasSnapshots: false`; no candidate was found.
+  Mocked regressions, a read-only example and a passing live capability check
+  are complete. Missing collection flags remain unknown until detail is read.
   The lifecycle harness now requires fresh restore-specific process completion
-  before snapshot deletion; VM `running` alone cannot verify restore. Live
-  discovery on 2026-11-06 was blocked by HTML HTTP 403 on whoami and ping from
-  the development host despite browser access working; no resources were created.
+  before snapshot deletion; VM `running` alone cannot verify restore. SDK
+  authentication and inventory now succeed on retry. The monitor's default
+  Requests User-Agent received 403 while its explicit identifier receives 200;
+  the monitor now sends that identifier. No resources were created or changed.
   A snapshot-capable MTN layout remains to be identified; restore, deletion and
   completion policies remain unverified. See [snapshot guide](snapshots.md).
 - Process detail/history and caller-configured status polling now support
   inspecting snapshot submission IDs, with instance/event parent checks and
-  no implicit status mapping. Mocked regressions and GET-only live checks are
-  prepared; MTN semantics, permissions and recovery validation remain pending.
+  no implicit status mapping. Mocked regressions and GET-only history/filter/detail
+  live checks pass (2026-11-06); operation status transitions and recovery
+  validation remain pending.
   See [process guide](processes.md).
 
 Still to implement and verify:
@@ -357,7 +362,7 @@ Still to implement and verify:
 - Volumes and volume lifecycle
 - Instance volume attachment/detachment
 - Volume expansion
-- Live snapshot/process validation, verified completion policies and tested restore workflows
+- Successful snapshot lifecycle validation, verified completion policies and tested restore workflows
 - Live verification of image discovery, metadata and origin-filter semantics
 - Image import/upload, deletion and provisioning compatibility
 - Backup jobs, schedules, retention, and restore
@@ -477,12 +482,17 @@ and recovery events. This measures HTTP availability only; authenticated
 readiness, notification delivery and wider observability remain pending.
 See [monitor deployment guide](control-plane-monitor.md). Mocked regression
 coverage is complete; the healthy MTN `/ping` body contract remains unverified.
+The monitor now sends an explicit User-Agent after a live comparison on
+2026-11-06 showed default Requests requests returning 403 and identified
+requests returning 200. The updated monitor passes its live HTTP-status probe;
+this does not establish body or authenticated-readiness semantics.
 
 Read-only process history/detail and explicit status polling are implemented
 with typed event records, identity checks and representation-safe log fields.
 History returns the provider-selected page only; paging query contracts and
-MTN status semantics remain unverified. Mocked regressions pass and guarded
-live reads are prepared. See [process guide](processes.md).
+MTN status transitions remain unverified. Mocked regressions and guarded
+history, scoped-detail and instance-filter live reads pass (2026-11-06).
+See [process guide](processes.md).
 
 - Instance and database metrics
 - Logs and log destinations

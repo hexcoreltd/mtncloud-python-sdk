@@ -13,7 +13,14 @@ def test_live_layout_snapshot_capabilities(authenticated_client: MtnCloudClient)
         pytest.skip("Set MTN_CLOUD_TEST_LAYOUT_ID to inspect layout capabilities")
     if not value.isascii() or not value.isdigit() or int(value) <= 0:
         pytest.fail("MTN_CLOUD_TEST_LAYOUT_ID must be a positive numeric ID", pytrace=False)
-    layout = authenticated_client.instance_types.get_layout(int(value))
+    type_id = os.getenv("MTN_CLOUD_TEST_INSTANCE_TYPE_ID", "")
+    if not type_id:
+        pytest.skip("Set MTN_CLOUD_TEST_INSTANCE_TYPE_ID to the layout's parent ID")
+    if not type_id.isascii() or not type_id.isdigit() or int(type_id) <= 0:
+        pytest.fail("MTN_CLOUD_TEST_INSTANCE_TYPE_ID must be a positive numeric ID", pytrace=False)
+    layout = authenticated_client.instance_types.get_layout(
+        int(value), instance_type_id=int(type_id)
+    )
     assert layout.id == int(value)
     # Missing metadata is unknown; never require a tenant to support snapshots.
     if layout.provision_type is not None:

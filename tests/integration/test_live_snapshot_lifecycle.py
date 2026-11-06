@@ -133,7 +133,8 @@ def test_live_snapshot_process_restore_delete(mutation_client: MtnCloudClient) -
         )
     layout_id = options["layout"]
     assert isinstance(layout_id, int)
-    layout = client.instance_types.get_layout(layout_id)
+    instance_type = client.instance_types.get_by_code(str(options["type_code"]))
+    layout = client.instance_types.get_layout(layout_id, instance_type_id=instance_type.id)
     if layout.provision_type is None or layout.provision_type.has_snapshots is None:
         pytest.skip("Selected layout has no explicit snapshot capability metadata")
     if not layout.provision_type.has_snapshots:

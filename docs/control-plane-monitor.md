@@ -56,7 +56,8 @@ Options include `--url`, `--connect-timeout` (default 5 seconds), and
 strings or fragments are rejected. TLS verification is enabled; normal
 Requests proxy and CA configuration remains available. A fresh session and
 an explicit anonymous auth handler prevent application credentials and
-cookies from carrying between probes.
+cookies from carrying between probes. The monitor sends
+`User-Agent: mtncloud-control-plane-monitor/1.0` to identify its requests.
 
 ## Interpret the signal
 
@@ -78,9 +79,18 @@ uv run pytest tests/test_control_plane_monitor.py -q
 uv run mypy tools
 ```
 
-The automated suite mocks HTTP transport and timing. Healthy MTN response-body
-verification remains pending the control plane's recovery.
+The automated suite mocks HTTP transport and timing. Response-body
+verification remains unimplemented; this monitor checks HTTP status only.
 
 An unauthenticated live smoke check on 2026-11-05 returned HTTP 403 in
 approximately 2.05 seconds; the monitor correctly reported `healthy: false`
 and exited 1. This result does not identify the component returning the 403.
+
+On 2026-11-06, a controlled comparison returned 403 with Requests' default
+User-Agent and 200 when only the User-Agent changed to the SDK identifier.
+Changing only `Accept` did not resolve the 403. The monitor's explicit
+identifier also returned 200; the updated script reported `healthy: true`,
+exited 0 and measured approximately 1.02 seconds. This identifies a request
+header difference, not the component enforcing it. SDK authentication and
+inventory succeeded during the same investigation, so these probe 403s
+do not establish a control-plane outage or invalid credentials.

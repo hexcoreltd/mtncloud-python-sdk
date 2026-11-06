@@ -1,6 +1,6 @@
 """Inspect one layout's capability flags using GET only.
 
-Run: uv run python examples/snapshot_capabilities.py --layout-id 327
+Run: uv run python examples/snapshot_capabilities.py --layout-id 327 --instance-type-id 104
 """
 
 import argparse
@@ -13,9 +13,9 @@ def main() -> int:
         description="Inspect provision-type snapshot capability metadata."
     )
     parser.add_argument("--layout-id", required=True, type=int)
-    parser.add_argument("--instance-type-id", type=int)
+    parser.add_argument("--instance-type-id", required=True, type=int)
     args = parser.parse_args()
-    if args.layout_id <= 0 or (args.instance_type_id is not None and args.instance_type_id <= 0):
+    if args.layout_id <= 0 or args.instance_type_id <= 0:
         parser.error("IDs must be positive integers")
     try:
         with MtnCloudClient() as cloud:

@@ -14,6 +14,7 @@ import requests
 from requests.auth import AuthBase
 
 DEFAULT_URL = "https://console.cloud.mtn.ng/ping"
+USER_AGENT = "mtncloud-control-plane-monitor/1.0"
 
 
 class NoCredentials(AuthBase):
@@ -80,6 +81,7 @@ def probe(
         with requests.Session() as session:
             with session.get(
                 url,
+                headers={"User-Agent": USER_AGENT},
                 auth=NoCredentials(),
                 timeout=(connect_timeout, read_timeout),
                 allow_redirects=False,

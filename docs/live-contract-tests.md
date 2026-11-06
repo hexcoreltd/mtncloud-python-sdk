@@ -2,7 +2,12 @@
 
 The live tests use credentials from `.env` through `ClientSettings`.
 
-## Process history (pending live verification)
+## Process history (read contracts verified)
+
+Live on 2026-11-06: history envelopes, instance filtering and scoped detail
+pass against instance 4638 and process 32482. Its visible page has five processes with status `complete`;
+these are provisioning/workflow records, not snapshot restore evidence.
+Status transitions and recovery completion semantics remain unverified.
 
 ```bash
 MTN_CLOUD_RUN_LIVE_TESTS=1 uv run pytest \
@@ -18,10 +23,15 @@ metadata is inspected without undocumented paging queries; see the
 
 ## Snapshot discovery (partially verified)
 
-Instance snapshot listing passed on 2026-11-05. Detail checks need existing
-snapshots, and layout capability lookup remains unverified. On 2026-11-06,
-requests from the development host received HTML HTTP 403 from both whoami
-and ping despite working browser access; no new lifecycle run was attempted.
+Instance snapshot listing passed on 2026-11-05 and again on 2026-11-06.
+Layout capability lookup now passes through instance-type detail; the
+upstream library layout route returned 404. All 48 layouts across the 47
+visible types report `hasSnapshots: false`. Detail checks need existing
+snapshots, so restore/deletion remain unverified. SDK authentication and
+inventory succeed on retry; the earlier 403 is not a current blocker.
+With instance 4638, layout 309, type 89 and process 32482 selected, the combined
+snapshot/process suite passed five checks and skipped three snapshot item
+checks because the selected VM had no snapshots. No mutations ran.
 
 ```bash
 MTN_CLOUD_RUN_LIVE_TESTS=1 MTN_CLOUD_TEST_INSTANCE_ID=100 \
@@ -34,7 +44,8 @@ requests only. Missing configuration or data skips affected checks. No create,
 restore or delete runs; upstream contract corrections and the creation return
 type migration are described in the [snapshot guide](snapshots.md).
 
-Set `MTN_CLOUD_TEST_LAYOUT_ID` to include the GET-only layout capability check.
+Set `MTN_CLOUD_TEST_LAYOUT_ID` and `MTN_CLOUD_TEST_INSTANCE_TYPE_ID` to include
+the GET-only layout capability check.
 The separately guarded `test_live_snapshot_lifecycle.py` needs all seven VM
 placement selectors below, plus `MTN_CLOUD_TEST_RESTORE_PROCESS_TYPE` set to a
 tenant-verified restore-specific process code. It requires explicit positive

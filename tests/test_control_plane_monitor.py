@@ -45,6 +45,7 @@ def test_http_status_policy_and_request_boundaries(
     prepared = send.call_args.args[0]
     assert prepared.method == "GET"
     assert prepared.url == monitor.DEFAULT_URL
+    assert prepared.headers["User-Agent"] == monitor.USER_AGENT
     assert "Authorization" not in prepared.headers
     assert "Cookie" not in prepared.headers
     assert send.call_args.kwargs["allow_redirects"] is False
