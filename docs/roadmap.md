@@ -336,8 +336,15 @@ Progress: **read-only discovery and selection implemented; lifecycle pending**
   explicit acknowledgements and compatible metadata models have mocked
   regression coverage. Live (2026-11-05): instance snapshot listing passes,
   and the creation endpoint answers, but MTN refuses snapshots for the
-  `MTN-U24.04LTS` instance type and exposes no capability flag. The guarded
-  lifecycle test is ready for a snapshot-capable type; restore, deletion and
+  `MTN-U24.04LTS` instance type. Upstream library layout detail exposes
+  provision-type snapshot flags, now available through `instance_types.get_layout`
+  with unknown values preserved and optional explicit parent validation.
+  Mocked regressions, a read-only example and guarded capability check are complete.
+  The lifecycle harness now requires fresh restore-specific process completion
+  before snapshot deletion; VM `running` alone cannot verify restore. Live
+  discovery on 2026-11-06 was blocked by HTML HTTP 403 on whoami and ping from
+  the development host despite browser access working; no resources were created.
+  A snapshot-capable MTN layout remains to be identified; restore, deletion and
   completion policies remain unverified. See [snapshot guide](snapshots.md).
 - Process detail/history and caller-configured status polling now support
   inspecting snapshot submission IDs, with instance/event parent checks and

@@ -24,7 +24,12 @@ from mtn_cloud.models.instance import (
     InstanceUpdate,
     InstanceVolume,
 )
-from mtn_cloud.models.instance_type import InstanceType, InstanceTypeLayout
+from mtn_cloud.models.instance_type import (
+    InstanceType,
+    InstanceTypeLayout,
+    LayoutInstanceType,
+    LayoutProvisionType,
+)
 from mtn_cloud.models.network import (
     Network,
     NetworkCreate,
@@ -78,6 +83,8 @@ __all__ = [
     # Instance Type
     "InstanceType",
     "InstanceTypeLayout",
+    "LayoutInstanceType",
+    "LayoutProvisionType",
     # Router
     "ExternalNetwork",
     "Router",

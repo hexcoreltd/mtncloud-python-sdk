@@ -2,19 +2,50 @@
 
 from __future__ import annotations
 
-from typing import Any, List
+from typing import Annotated, Any, List
 
-from pydantic import Field
+from pydantic import ConfigDict, Field, StrictBool
 
 from mtn_cloud.models.base import BaseModel, Resource
+
+
+class LayoutProvisionType(BaseModel):
+    """Provision type metadata, with explicit provider capability flags.
+
+    A true flag describes the provision type; it does not establish tenant
+    permissions or prove that a particular instance can perform the operation.
+    """
+
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    id: int | None = None
+    name: str | None = None
+    code: str | None = None
+    has_snapshots: StrictBool | None = Field(default=None, alias="hasSnapshots")
+    has_memory_snapshots: StrictBool | None = Field(default=None, alias="hasMemorySnapshots")
+
+
+class LayoutInstanceType(BaseModel):
+    """Parent instance-type reference from a layout detail response."""
+
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    id: Annotated[int, Field(strict=True, gt=0)]
+    name: str | None = None
+    code: str | None = None
 
 
 class InstanceTypeLayout(BaseModel):
     """Layout available for an instance type."""
 
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     id: int
     name: str
     provision_type_code: str = Field(alias="provisionTypeCode", default="openstack")
+    instance_type: LayoutInstanceType | None = Field(default=None, alias="instanceType")
+    provision_type: LayoutProvisionType | None = Field(default=None, alias="provisionType")
+    creatable: bool | None = None
 
     def __str__(self) -> str:
         """Return string representation with id and name."""

@@ -16,7 +16,12 @@ Missing selectors or insufficient data skip affected checks. History page
 metadata is inspected without undocumented paging queries; see the
 [process guide](processes.md).
 
-## Snapshot discovery (pending live verification)
+## Snapshot discovery (partially verified)
+
+Instance snapshot listing passed on 2026-11-05. Detail checks need existing
+snapshots, and layout capability lookup remains unverified. On 2026-11-06,
+requests from the development host received HTML HTTP 403 from both whoami
+and ping despite working browser access; no new lifecycle run was attempted.
 
 ```bash
 MTN_CLOUD_RUN_LIVE_TESTS=1 MTN_CLOUD_TEST_INSTANCE_ID=100 \
@@ -28,6 +33,14 @@ name lookup. These checks inspect collections and global details using GET
 requests only. Missing configuration or data skips affected checks. No create,
 restore or delete runs; upstream contract corrections and the creation return
 type migration are described in the [snapshot guide](snapshots.md).
+
+Set `MTN_CLOUD_TEST_LAYOUT_ID` to include the GET-only layout capability check.
+The separately guarded `test_live_snapshot_lifecycle.py` needs all seven VM
+placement selectors below, plus `MTN_CLOUD_TEST_RESTORE_PROCESS_TYPE` set to a
+tenant-verified restore-specific process code. It requires explicit positive
+layout snapshot capability metadata before provisioning and fresh process
+completion before treating restore as successful. See the snapshot guide for
+mutation commands, cleanup behavior and remaining live-verification limits.
 
 ## CLI instance planning (pending live verification)
 

@@ -10,6 +10,14 @@ would normally require a major release in a mature stable SDK.
 
 ### Added
 
+- Read-only `instance_types.get_layout` with typed provision-type snapshot
+  flags, strict boolean parsing, identity checks and optional parent binding.
+  Added a safe discovery example and guarded GET-only capability check.
+  The snapshot lifecycle harness now requires fresh, scoped restore-process
+  completion before snapshot deletion, with local failure/cleanup regressions.
+  MTN capability discovery and the full lifecycle remain unverified: requests
+  from the development host returned HTML HTTP 403 on 2026-11-06.
+
 - Read-only `cloud.processes` history/detail discovery, typed process/event
   models, identity and parent checks, and caller-configured status polling.
   History retains provider page metadata without undocumented paging controls;

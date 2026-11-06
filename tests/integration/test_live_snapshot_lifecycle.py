@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Callable, Iterator
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -57,22 +58,94 @@ def _selectors() -> dict[str, object]:
 
 def _poll(check: Callable[[], bool], *, timeout: float, interval: float, what: str) -> None:
     deadline = time.monotonic() + timeout
-    while not check():
-        if time.monotonic() >= deadline:
+    while time.monotonic() < deadline:
+        if check():
+            return
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
             pytest.fail(f"Timed out waiting for {what}", pytrace=False)
-        time.sleep(interval)
+        time.sleep(min(interval, remaining))
+    pytest.fail(f"Timed out waiting for {what}", pytrace=False)
+
+
+def _restore_and_wait(
+    client: MtnCloudClient,
+    instance_id: int,
+    snapshot_id: int,
+    process_type_code: str,
+    *,
+    timeout: float = 1800,
+    interval: float = 15,
+) -> None:
+    """Require fresh, scoped restore evidence before checking VM readiness.
+
+    This deliberately fails closed if history omits timestamps, scope or the
+    configured type. It verifies one restore process on this disposable host,
+    not restored disk contents or application consistency.
+    """
+    before = {p.id for p in client.processes.list(instance_id=instance_id)}
+    requested_at = datetime.now(timezone.utc).replace(microsecond=0)
+    assert client.instances.revert_snapshot(instance_id, snapshot_id) is True
+    deadline = time.monotonic() + timeout
+    candidates: list[int] = []
+
+    def restore_visible() -> bool:
+        candidates[:] = [
+            p.id
+            for p in client.processes.list(instance_id=instance_id)
+            if p.id not in before
+            and p.instance_id == instance_id
+            and p.process_type is not None
+            and p.process_type.get("code") == process_type_code
+            and p.start_date is not None
+            and p.start_date.utcoffset() is not None
+            and p.start_date >= requested_at
+        ]
+        if len(candidates) > 1:
+            pytest.fail(
+                "Ambiguous restore process evidence; completion is unverified", pytrace=False
+            )
+        return len(candidates) == 1
+
+    _poll(restore_visible, timeout=timeout, interval=interval, what="a fresh restore process")
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        pytest.fail("Timed out before restore completion could be verified", pytrace=False)
+    client.processes.wait_for_status(
+        candidates[0],
+        "complete",
+        instance_id=instance_id,
+        failure_statuses={"failed"},
+        timeout=remaining,
+        poll_interval=interval,
+    )
+    client.instances.wait_until_running(instance_id, timeout=1800, poll_interval=interval)
 
 
 @pytest.mark.mutation
 def test_live_snapshot_process_restore_delete(mutation_client: MtnCloudClient) -> None:
     client = mutation_client
     options = _selectors()
+    restore_type = os.getenv("MTN_CLOUD_TEST_RESTORE_PROCESS_TYPE", "").strip()
+    if not restore_type:
+        pytest.fail(
+            "Set MTN_CLOUD_TEST_RESTORE_PROCESS_TYPE to a verified restore process code before mutation"
+        )
+    layout_id = options["layout"]
+    assert isinstance(layout_id, int)
+    layout = client.instance_types.get_layout(layout_id)
+    if layout.provision_type is None or layout.provision_type.has_snapshots is None:
+        pytest.skip("Selected layout has no explicit snapshot capability metadata")
+    if not layout.provision_type.has_snapshots:
+        pytest.skip("Selected layout's provision type reports no snapshot support")
     tag = uuid4().hex[:10]
     instance_name = f"sdk-snapshot-host-{tag}"
     snapshot_name = f"sdk-snapshot-{tag}"
     client.instances.provision(instance_name, dry_run=True, **options)
 
     instance_id: int | None = None
+    restore_requested = False
+    restore_completed = False
     try:
         instance = client.instances.provision(instance_name, wait=False, **options)
         instance_id = instance.id
@@ -83,12 +156,13 @@ def test_live_snapshot_process_restore_delete(mutation_client: MtnCloudClient) -
                 instance_id, SnapshotCreate(name=snapshot_name)
             )
         except ValidationError as exc:
-            # MTN rejects snapshots per instance type (observed 2026-11-05 for
-            # MTN-U24.04LTS) and exposes no capability flag to check first.
+            # Provision-type capability metadata does not prove that an MTN
+            # instance type or tenant has permission to perform the operation.
             if "does not support snapshots" in exc.message:
                 pytest.skip(f"Instance type does not support snapshots: {options['type_code']}")
             raise
         assert submission.instance_id == instance_id
+        assert submission.process_ids, "No creation process IDs; completion is unverified"
         for process_id in submission.process_ids:
             process = client.processes.wait_for_status(
                 process_id,
@@ -109,8 +183,10 @@ def test_live_snapshot_process_restore_delete(mutation_client: MtnCloudClient) -
         snapshot = client.instances.get_snapshot_by_name(instance_id, snapshot_name)
         assert client.snapshots.get(snapshot.id).id == snapshot.id
 
-        assert client.instances.revert_snapshot(instance_id, snapshot.id) is True
-        client.instances.wait_until_running(instance_id, timeout=1800, poll_interval=15)
+        # Mark before submission: a network error can leave delivery uncertain.
+        restore_requested = True
+        _restore_and_wait(client, instance_id, snapshot.id, restore_type)
+        restore_completed = True
 
         assert client.instances.delete_snapshot(instance_id, snapshot.id) is True
 
@@ -131,9 +207,12 @@ def test_live_snapshot_process_restore_delete(mutation_client: MtnCloudClient) -
             failures.append(exc)
         for host_id in instance_ids:
             try:
-                for leftover in client.instances.list_snapshots(host_id):
-                    if leftover.name == snapshot_name:
-                        client.snapshots.delete(leftover.id)
+                # Avoid explicitly deleting a snapshot while restore delivery or
+                # completion is uncertain. Always attempt disposable VM cleanup.
+                if not restore_requested or restore_completed:
+                    for leftover in client.instances.list_snapshots(host_id):
+                        if leftover.name == snapshot_name:
+                            client.snapshots.delete(leftover.id)
             except BaseException as exc:
                 failures.append(exc)
             try:

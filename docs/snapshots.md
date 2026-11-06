@@ -1,7 +1,8 @@
 # Snapshot contracts and recovery
 
-Modern snapshot adapters follow the upstream Morpheus contract. They have
-mocked regression coverage; MTN-specific live verification remains pending.
+Modern snapshot adapters follow the upstream Morpheus contract and have
+mocked regression coverage. Instance snapshot listing passed live on
+2026-11-05; successful creation, restore and deletion remain unverified on MTN.
 This feature corrects earlier adapters that assumed synchronous creation and
 used different creation/deletion paths. Existing legacy `MTNCloud` resource
 managers are unchanged and are not evidence of current contract validity.
@@ -78,13 +79,33 @@ for those options still requires MTN verification.
 Live runs on 2026-11-05 showed that MTN Cloud decides snapshot support per
 instance type. `create_snapshot` on an `MTN-U24.04LTS` instance returned HTTP
 400 with "Instance type does not support snapshots", raised as the SDK's
-`ValidationError`. Neither instance types nor layouts expose a snapshot
-capability field to tenant credentials, so support cannot be checked before
-submitting. The guarded lifecycle test in
-`tests/integration/test_live_snapshot_lifecycle.py` skips with that reason
-when the selected type refuses snapshots; set
-`MTN_CLOUD_TEST_INSTANCE_TYPE_CODE` to a snapshot-capable type to exercise
-creation, process tracking, restore and deletion.
+`ValidationError`.
+
+The upstream library layout detail includes `provisionType.hasSnapshots` and
+`provisionType.hasMemorySnapshots`. Inspect these through the modern SDK:
+
+```python
+with MtnCloudClient() as cloud:
+    layout = cloud.instance_types.get_layout(327, instance_type_id=104)
+    flags = layout.provision_type
+    supported = flags.has_snapshots if flags else None
+```
+
+Use IDs from your tenant. The optional `instance_type_id` requires an explicit
+matching parent reference. Missing flags remain `None`; a provider code, OS
+name or default layout does not establish capability. Explicit true flags
+describe the provision type, not tenant permissions or support for every
+instance type. The API may still reject a particular instance.
+
+This corrects the earlier claim that layouts have no capability metadata.
+MTN tenant access to `GET /library/layouts/{id}` and actual returned flags
+remain unverified. On 2026-11-06, both authenticated `/api/whoami` and
+unauthenticated `/ping` returned HTML HTTP 403 from the development host,
+while the operator reported that browser access worked. No resources were
+created during that attempt; this does not establish a credential failure.
+
+The [capability example](../examples/snapshot_capabilities.py) prints only
+selected flags. It performs one GET and does not create a trial instance.
 
 ## Restore and deletion
 
@@ -113,6 +134,9 @@ Relevant paths are
 [instance snapshot creation](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/paths/api%40instances%40id%40snapshot.yaml),
 [instance collection](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/paths/api%40instances%40id%40snapshots.yaml)
 and [global detail/deletion](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/paths/api%40snapshots%40id.yaml).
+Layout discovery follows the same revision's
+[layout detail endpoint](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/paths/api%40library%40layouts%40id.yaml)
+and [provision-type capability schema](https://github.com/HewlettPackard/morpheus-openapi/blob/cec1593e56d04d0515ffa904b1da9f7c56e9f007/components/schemas/provisionType.yaml).
 Upstream documentation establishes the implementation reference, not MTN
 tenant permissions, enabled provider capabilities or completed live validation.
 
@@ -124,8 +148,45 @@ MTN_CLOUD_RUN_LIVE_TESTS=1 MTN_CLOUD_TEST_INSTANCE_ID=100 \
 Use an existing instance ID. Optionally set `MTN_CLOUD_TEST_SNAPSHOT_NAME`
 for exact-name lookup. The guarded suite performs GET requests only. Missing
 configuration or empty collections skip relevant checks without claiming
-detail or lifecycle coverage. Mutation tests are deferred until submission
-tracking, provider capabilities and cleanup can be verified safely.
+detail or lifecycle coverage. Set `MTN_CLOUD_TEST_LAYOUT_ID` to additionally
+exercise the GET-only layout capability check.
+
+## Guarded lifecycle verification
+
+`tests/integration/test_live_snapshot_lifecycle.py` provisions its own billable,
+disposable VM. Configure the seven explicit placement selectors described in
+[live contract tests](live-contract-tests.md), and set
+`MTN_CLOUD_TEST_RESTORE_PROCESS_TYPE` to a restore-specific `processType.code`
+verified for your tenant. No code is guessed or supplied as a default. The
+test checks configuration and layout capability metadata before provisioning;
+unknown/false capability skips and lookup errors fail before resource creation.
+
+```bash
+MTN_CLOUD_RUN_LIVE_TESTS=1 MTN_CLOUD_ALLOW_MUTATIONS=1 \
+  uv run pytest tests/integration/test_live_snapshot_lifecycle.py -q -x --tb=short
+```
+
+Creation must supply process IDs, and each must reach `complete`. Before
+restore, the test records visible process IDs and the UTC request boundary.
+After acknowledgement it requires exactly one fresh process with the explicit
+instance reference, configured restore type and a timezone-aware start time
+at or after that boundary. Only after that process reaches `complete` does
+it check VM readiness and delete the snapshot. `failed` fails the waiter.
+A VM already reporting `running` cannot establish restore completion.
+
+Process history is a provider-selected page. Missing records, ambiguous
+matches, absent metadata or server clock skew can prevent verification;
+the test fails without claiming success. These test status labels are not a
+general SDK recovery policy. Multi-process restores and restored disk or
+application consistency require additional live evidence and are not verified
+by this harness.
+
+On failure or interruption, cleanup attempts to remove the disposable VM,
+including lookup by its unique name. If restore delivery or completion is
+uncertain, it avoids explicitly deleting the snapshot, but still attempts VM
+deletion to limit resource leakage. Inspect that VM's remaining resources if
+cleanup fails; the provider's deletion behavior during restore is unverified.
+The full creation/restore/deletion lifecycle remains pending on MTN Cloud.
 
 Snapshot files, descriptions, state and datastore data can contain sensitive
 metadata. Model representations omit metadata and rendered validation errors

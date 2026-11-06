@@ -15,6 +15,8 @@ Available examples:
   name, format and origin filters, without printing user-data or provider details.
 - `list_snapshots.py` — read-only instance snapshot inventory using an explicit
   instance ID; prints selected metadata without file/provider details.
+- `snapshot_capabilities.py` — inspect explicit provision-type snapshot flags
+  for a layout; missing flags remain unknown. This does not prove per-instance support.
 - `process_history.py` — inspect existing process IDs or instance history, with
   optional polling for an explicit status, without printing process logs.
 - `create_instance.py` — safe provisioning resolution with dry-run as the
