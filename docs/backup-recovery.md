@@ -229,7 +229,14 @@ are empty. The validation check uses unique names and verifies that no matching
 configuration or job is persisted. A projected live fixture retains response
 shape with resource IDs and names replaced; see `tests/fixtures/README.md`.
 
-The next recovery test must use its own disposable VM: write and record a
+The [resumable recovery runner](backup-recovery-experiment.md) now implements
+the guarded experiment, source-bound result/job deletion and manual console
+checkpoints. Workload IDs and job membership/schedule metadata are typed;
+unknown or scheduled jobs cannot proceed. Its GET-only plan and creation
+submission pass live; disposable VM 4763 is provisioning. Hash checkpoints,
+backup/restore and provider reclamation still need completion of that experiment.
+
+The recovery test uses its own disposable VM: write and record a
 unique test marker/hash, complete a backup, overwrite the marker, restore,
 then read and compare the original hash. The development host cannot reach
 private VM addresses; guest verification needs a floating IP, bastion/VPN,
@@ -237,6 +244,13 @@ or a manual MTN web-console checkpoint. No existing VM is modified to work
 around that missing test path. VM `running` and backup job success do not
 establish recovered data integrity. Mutation tests must retain the separate
 `MTN_CLOUD_ALLOW_MUTATIONS=1` guard and cleanup their disposable resources.
+
+`delete_result(result_id, backup_id=...)` verifies the result's source before
+submitting `DELETE /backups/results/{id}`. `delete_job(job_id)` explicitly
+targets a job ID; the runner additionally verifies its generated name and empty
+membership before using it. Both require boolean acknowledgement and perform
+no automatic retries. No cascade flags are inferred. Retention and provider
+storage reclamation effects remain unverified until checked independently.
 
 Contract sources are HPE's pinned OpenAPI revision
 [cec1593](https://github.com/HewlettPackard/morpheus-openapi/tree/cec1593e56d04d0515ffa904b1da9f7c56e9f007):

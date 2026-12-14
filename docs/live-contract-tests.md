@@ -233,6 +233,13 @@ a configuration or job. No execution, deletion or restore runs. Guest recovery
 testing needs a disposable VM and access through a floating IP, bastion/VPN
 or manual web-console checkpoint because private IPs are unreachable here.
 
+The [resumable recovery experiment](backup-recovery-experiment.md) is separate
+from pytest because it deliberately pauses for console hash observations.
+It requires both live and mutation guards, provisions its own VM and saves
+credential-free state under `.mtncloud-recovery/`. Its GET-only plan and
+creation submission pass live; VM 4763 is provisioning, with console hash
+checkpoints and full recovery still pending. Ordinary CI never starts it.
+
 The backup suite also includes CLI configuration inventory, job listing and
 execution-history checks. These use the same live guard and perform only GET
 requests. No backup execution, deletion or restore command is invoked. CLI

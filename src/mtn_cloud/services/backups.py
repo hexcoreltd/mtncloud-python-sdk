@@ -324,6 +324,24 @@ class BackupsService(_BackupCollection[Backup]):
             )
         return result
 
+    def delete_result(self, result_id: int, *, backup_id: int) -> bool:
+        """Request result deletion after verifying its explicit backup reference.
+
+        HPE OpenAPI revision cec1593e56d04d0515ffa904b1da9f7c56e9f007
+        documents no query options for this DELETE. Only this result is
+        targeted; no related deletions are submitted. The DELETE is never
+        automatically retried. True acknowledges the request, not reclaimed
+        storage or completed provider cleanup; those effects are unverified
+        live on MTN.
+        """
+        _positive_id(result_id, "result_id")
+        _positive_id(backup_id, "backup_id")
+        self.get_result(result_id, backup_id=backup_id)
+        path = f"{self.path}/results/{result_id}"
+        body = self._core.request("DELETE", path)
+        self._require_success(body, method="DELETE", path=path)
+        return True
+
     def list_restores_page(
         self,
         *,
@@ -471,6 +489,21 @@ class BackupsService(_BackupCollection[Backup]):
 
     def get_job(self, job_id: int) -> BackupJob:
         return _BackupJobsService(self._core).get(job_id)
+
+    def delete_job(self, job_id: int) -> bool:
+        """Request job deletion without submitting related backup/result deletions.
+
+        HPE OpenAPI revision cec1593e56d04d0515ffa904b1da9f7c56e9f007
+        documents no query options for this DELETE, so no cascade flags are
+        sent. The DELETE is never automatically retried. True acknowledges
+        the request only; retention, provider cleanup and any server-side
+        cascade effects remain unverified live on MTN.
+        """
+        _positive_id(job_id, "job_id")
+        path = f"{self.path}/jobs/{job_id}"
+        body = self._core.request("DELETE", path)
+        self._require_success(body, method="DELETE", path=path)
+        return True
 
     def execute_job(self, job_id: int) -> dict[str, Any]:
         """Submit a job execution without interpreting it as successful recovery."""

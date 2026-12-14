@@ -337,6 +337,20 @@ Progress: **read-only discovery and selection implemented; lifecycle pending**
   on a disposable VM needs a floating IP, bastion/VPN or manual web-console
   checkpoint. Restore-to-new, lifecycle waiters, schedules and retention
   management remain pending; see [backup guide](backup-recovery.md).
+- A resumable disposable-VM recovery runner is implemented under `tools/`,
+  with explicit placement and account binding, atomic private state, durable
+  write intent and read-only reconciliation after uncertain submissions.
+  Instance workload IDs and job membership/schedule metadata are typed.
+  Manual web-console checks record original, overwritten and recovered file
+  hashes; only the recovered original hash verifies data. The runner rejects
+  unknown/scheduled jobs, stale or unbound operation evidence and incomplete
+  phase/hash prerequisites. Result/job cleanup primitives and failure regressions
+  are implemented; API absence and manual provider-artifact attestation remain
+  separate. Live on 2026-11-06: GET-only planning and disposable VM creation
+  pass; instance 4763 (`sdk-recovery-d8f0ca9204ae487782e283775ccea47f`)
+  is provisioning with original console evidence still pending. Backup/restore
+  and cleanup validation remain pending the checkpoints. See the
+  [recovery experiment guide](backup-recovery-experiment.md).
 - Modern virtual-image list/page/all-page/get/exact-name lookup is implemented,
   using the existing endpoint and upstream image-origin filters. Models accept
   named metadata tags alongside legacy strings and retain unknown visibility

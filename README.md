@@ -533,6 +533,13 @@ limits. MTN catalog discovery and instance validation pass live; successful
 configuration creation, execution, guest-data recovery and retention management
 remain pending.
 
+The [resumable recovery experiment](docs/backup-recovery-experiment.md) provisions
+its own disposable VM with explicit mutation guards, preserves progress across
+commands and uses web-console file/hash checkpoints. Run
+`uv run python -m tools.backup_recovery --help` from the checkout. Its atomic
+state contains selected identifiers and evidence, never credentials. Successful
+recovery and provider-artifact cleanup still require the live experiment.
+
 ## Object-storage configuration
 
 `cloud.storage_buckets` manages MTN Cloud's storage-provider configurations.

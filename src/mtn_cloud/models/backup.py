@@ -206,6 +206,8 @@ class BackupJob(BaseModel):
     last_status: str | None = Field(default=None, alias="lastStatus")
     last_run: datetime | None = Field(default=None, alias="lastRun")
     next_fire: datetime | None = Field(default=None, alias="nextFire")
+    backups: list[BackupReference] | None = Field(default=None, repr=False)
+    schedule: BackupReference | None = Field(default=None, repr=False)
 
     def __str__(self) -> str:
         return f"BackupJob(id={self.id}, name={self.name!r})"

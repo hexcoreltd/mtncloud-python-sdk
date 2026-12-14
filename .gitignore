@@ -111,6 +111,7 @@ Thumbs.db
 .secrets/
 credentials.json
 config.local.yml
+.mtncloud-recovery/
 
 # Jupyter Notebooks
 .ipynb_checkpoints/

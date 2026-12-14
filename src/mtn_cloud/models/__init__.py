@@ -29,6 +29,7 @@ from mtn_cloud.models.group import Group
 from mtn_cloud.models.instance import (
     Instance,
     InstanceConfig,
+    InstanceContainerReference,
     InstanceCreate,
     InstanceNetwork,
     InstanceStatus,
@@ -88,6 +89,7 @@ __all__ = [
     "InstanceCreate",
     "InstanceUpdate",
     "InstanceConfig",
+    "InstanceContainerReference",
     "InstanceVolume",
     "InstanceNetwork",
     "InstanceStatus",

@@ -10,6 +10,17 @@ would normally require a major release in a mature stable SDK.
 
 ### Added
 
+- Resumable disposable-VM recovery runner with explicit placement, private
+  atomic state, account binding, persisted write intents, read-only reconciliation,
+  caller-selected status evidence and manual web-console hash checkpoints.
+  Scheduling metadata must explicitly establish a manual job. Cleanup checks
+  API absence separately from provider-artifact console attestation.
+- Explicit backup result deletion with source binding and backup job deletion,
+  requiring boolean acknowledgement without undocumented cascade flags or write retries.
+- Typed instance workload IDs and job membership/schedule metadata for recovery
+  validation. The runner's GET-only placement plan and disposable VM creation
+  pass live; full recovery and backend artifact reclamation remain pending.
+
 - Typed backup catalog discovery and instance-specific non-persisting validation,
   configuration creation with mandatory validation, result detail and restore
   history, plus explicit restore-to-existing submission with source/target binding.

@@ -2,9 +2,9 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Annotated, Any, Optional
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from mtn_cloud.models.base import BaseModel, Resource
 
@@ -119,6 +119,14 @@ class InstancePlan(BaseModel):
     code: str | None = None
 
 
+class InstanceContainerReference(BaseModel):
+    """Workload identity returned by instance detail, without provider configuration."""
+
+    model_config = ConfigDict(hide_input_in_errors=True)
+    id: Annotated[int, Field(strict=True, gt=0)]
+    name: str | None = None
+
+
 class Instance(Resource):
     """
     MTN Cloud compute instance.
@@ -140,6 +148,15 @@ class Instance(Resource):
     description: str | None = Field(default=None, description="Instance description")
 
     status: str = Field(default="unknown", description="Current instance status")
+    containers: list[Annotated[int, Field(strict=True, gt=0)] | InstanceContainerReference] = Field(
+        default_factory=list
+    )
+
+    @property
+    def container_ids(self) -> list[int]:
+        """Explicit workload IDs; absent data remains an empty list, never inferred."""
+        return [item if isinstance(item, int) else item.id for item in self.containers]
+
     status_message: str | None = Field(
         default=None,
         alias="statusMessage",
