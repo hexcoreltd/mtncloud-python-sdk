@@ -317,3 +317,31 @@ def test_live_network_and_router_lifecycle() -> None:
                     failures.append(exc)
             if failures:
                 raise failures[0]
+
+
+def test_live_network_doctor(
+    networking_client: MtnCloudClient, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Exercise diagnostic projection for explicitly selected existing resources."""
+    import json
+
+    from mtn_cloud.cli import main
+
+    instance_id = os.getenv("MTN_CLOUD_TEST_INSTANCE_ID")
+    if not instance_id:
+        pytest.skip("Set MTN_CLOUD_TEST_INSTANCE_ID for network diagnostics")
+    args = ["networks", "doctor", instance_id, "-o", "json"]
+    for option, variable in [
+        ("--router-id", "MTN_CLOUD_TEST_ROUTER_ID"),
+        ("--security-group-id", "MTN_CLOUD_TEST_SECURITY_GROUP_ID"),
+        ("--candidate-external-network-id", "MTN_CLOUD_TEST_CANDIDATE_EXTERNAL_NETWORK_ID"),
+    ]:
+        value = os.getenv(variable)
+        if value:
+            args.extend((option, value))
+    assert main(args, client_factory=lambda settings: networking_client) == 0
+    doc = json.loads(capsys.readouterr().out)
+    assert doc["schema"] == "mtncloud.network-doctor/v1"
+    assert doc["instance_id"] == int(instance_id)
+    assert doc["floating_ip_association"] == "unknown"
+    assert doc["reachability"] == "untested"

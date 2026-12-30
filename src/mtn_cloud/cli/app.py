@@ -15,6 +15,7 @@ from mtn_cloud import ClientSettings, MtnCloudClient, __version__
 from mtn_cloud.cli import inventory as inventory_module
 from mtn_cloud.cli import output
 from mtn_cloud.cli.errors import EXIT_OK, AmbiguousNameError, MissingCredentialsError
+from mtn_cloud.cli.network_doctor import register_network_doctor
 from mtn_cloud.cli.output import OutputFormat
 from mtn_cloud.cli.planning import register_plan
 from mtn_cloud.cli.registry import (
@@ -318,6 +319,8 @@ def _resource_app(spec: ResourceSpec, state: CliState) -> typer.Typer:
             output.emit_table(spec.columns, [model])
         return EXIT_OK
 
+    if spec.name == "networks":
+        register_network_doctor(sub, state)
     if spec.name == "backups":
         _add_backup_commands(sub, spec, state)
     return sub

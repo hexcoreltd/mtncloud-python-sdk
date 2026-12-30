@@ -94,3 +94,19 @@ exited 0 and measured approximately 1.02 seconds. This identifies a request
 header difference, not the component enforcing it. SDK authentication and
 inventory succeeded during the same investigation, so these probe 403s
 do not establish a control-plane outage or invalid credentials.
+
+## Bounded sample on 2026-12-15
+
+Three one-shot checks from the SDK development host used a five-second connect
+timeout and an eight-second read timeout, with a 60-second pause between checks.
+The host's physical region was unverified.
+
+| UTC probe time | HTTP status | Time to receive headers and close |
+| --- | ---: | ---: |
+| 06:29:49.992 | 200 | 312.80 ms |
+| 06:30:50.614 | 200 | 222.40 ms |
+| 06:31:51.126 | 200 | 285.06 ms |
+
+This samples the anonymous console `/ping` endpoint over two minutes. The
+workload and authenticated API need their own measurements. Long-term
+availability and incident duration remain unmeasured.

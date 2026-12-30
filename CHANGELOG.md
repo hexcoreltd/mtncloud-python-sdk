@@ -10,6 +10,10 @@ would normally require a major release in a mature stable SDK.
 
 ### Added
 
+- GET-only `mtncloud networks doctor` with versioned JSON, subnet parent
+  evidence, selected router gateway comparison and reported ingress rules.
+- Bounded Neobank account-read pilot for comparing reachable lab deployments.
+
 - Resumable disposable-VM recovery runner with explicit placement, private
   atomic state, account binding, persisted write intents, read-only reconciliation,
   caller-selected status evidence and manual web-console hash checkpoints.

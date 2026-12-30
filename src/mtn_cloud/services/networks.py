@@ -163,6 +163,12 @@ class NetworksService(Service[Network]):
         body = self._core.request("GET", f"{self.path}/{network_id}/subnets")
         if not isinstance(body, dict) or not isinstance(body.get("subnets"), list):
             raise MtnCloudError("Invalid subnet response: expected a 'subnets' list")
+        if body.get("success") is False:
+            raise MtnCloudError(
+                "Subnet discovery was rejected",
+                method="GET",
+                path=f"{self.path}/{network_id}/subnets",
+            )
         subnets = [Subnet.model_validate(item) for item in body["subnets"]]
         return [subnet for subnet in subnets if subnet.network_id in (None, network_id)]
 

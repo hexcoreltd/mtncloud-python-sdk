@@ -243,6 +243,11 @@ integer `datastoreId` on volumes, integer `subId` on processes, and an
 over-reported virtual-image `meta.total`. MTN Cloud returns no request-ID
 header, so `request_id` is empty on errors from this provider.
 
+The GET-only [network doctor](networking-contracts.md#diagnose-an-instance-from-the-cli)
+now projects instance interfaces, subnet parents, selected router and group
+evidence. Standalone floating-IP association and effective ingress remain open.
+The [workload pilot](workload-benchmark.md) records the comparison protocol and run status.
+
 Implemented in the current development line:
 
 - Modern network type discovery

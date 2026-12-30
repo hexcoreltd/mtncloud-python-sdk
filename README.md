@@ -220,10 +220,14 @@ with MtnCloudClient() as cloud:
 Replace the sample IDs with discovered tenant values. Validation checks local
 address inputs, group/zone association, zone availability, network-type
 creatability and resource-pool membership. It requires access to the relevant
-discovery endpoints; permission failures propagate. It does not reserve the
-network, check address conflicts in the provider, or guarantee creation will
-succeed. Plain `create(request)` retains its existing behavior. This preflight
-has mocked regression coverage; live validation is pending service recovery.
+discovery endpoints. A 403 on zone detail skips the zone-enabled check while
+the other placement checks still run. Address reservation, provider-side
+conflicts and eventual creation are outside this preflight. Plain `create(request)` retains its existing behavior. This preflight
+passed guarded live network creation on 2026-11-05.
+
+Use `mtncloud networks doctor INSTANCE` to inspect a VM’s reported topology
+and compare its selected router gateway with a candidate external network.
+See the [diagnostic fields and tenant limitations](docs/networking-contracts.md#diagnose-an-instance-from-the-cli).
 
 ## Provision an instance safely
 
